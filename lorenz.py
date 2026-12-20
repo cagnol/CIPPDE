@@ -1,67 +1,43 @@
 # -*- coding: utf-8 -*-
 """
-Lorenz
-CentraleSupelec 2018-2019
-John Cagnol and Corentin Jeudy
+The Lorenz system, approximated with the forward Euler method
+CentraleSupelec - Based on the work of John Cagnol and Corentin Jeudy
+Revised in 2026 with the help of Claude (Anthropic)
+
+    x' = sigma (y - x),   y' = x (rho - z) - y,   z' = x y - beta z,
+where x is the convection rate, y the horizontal temperature variation
+and z the vertical temperature variation. With the time step dt, the
+forward Euler scheme gives x_{n+1} = x_n + dt sigma (y_n - x_n), and
+likewise for y and z.
 """
 
-"""
-IN THE CODE:
-- CR stands for Convection Rate
-- HTV stands for Horizontal Temperature Variation
-- VTV stands for Vertical Temperature Variation
+import numpy as np               # arrays
+import matplotlib.pyplot as plt  # plots
 
-These abbreviations are solely used to make the improve the code readability.
-"""
+sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0   # Lorenz's parameters
+T = 50.0                                   # final time
+dt = 0.01                                  # time step
+N = round(T / dt)                          # number of steps
+print(f"T = {T}, dt = {dt}, N = {N}")
 
-import math
-import numpy as np
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
+# x_n, y_n and z_n, for n = 0, 1, ..., N, are stored in three arrays
+x = np.zeros(N + 1)
+y = np.zeros(N + 1)
+z = np.zeros(N + 1)
+x[0], y[0], z[0] = 1.0, 1.0, 1.0           # initial conditions
 
+for n in range(N):                         # n = 0, 1, ..., N - 1
+    # the three right-hand sides use only the values at time t_n
+    x[n + 1] = x[n] + dt * sigma * (y[n] - x[n])
+    y[n + 1] = y[n] + dt * (x[n] * (rho - z[n]) - y[n])
+    z[n + 1] = z[n] + dt * (x[n] * y[n] - beta * z[n])
 
-# Define the parameters
-sigma = 10.0
-rho   = 28.0
-beta  = 8.0/3.0
-
-# Define t0 and the initial conditions
-time_origin = 0
-initial_CR = 1.0
-initial_HTV = 1.0
-initial_VTV = 1.0
-
-# Define de Mesh and print its characteristics 
-simulation_time = 50    # End of the interval [t0,T]
-number_iterations = 5000    # Number of iterations
-time_step = simulation_time/number_iterations   
-print("Time origin t0 = ",time_origin)
-print("simulation time T = ",simulation_time)
-print("Time step dt = ",time_step)
-
-# Define the arrays holding the values of t and y at each point of the mesh
-time_array = np.empty(number_iterations)
-CR = np.empty(number_iterations)
-HTV = np.empty(number_iterations)
-VTV = np.empty(number_iterations)
-
-# Approximate the solution using the Euler Forward Method
-time_array[0] = time_origin
-CR[0] = initial_CR
-HTV[0] = initial_HTV
-VTV[0] = initial_VTV
-
-for i in range(0, number_iterations - 1):
-    time_array[i+1] = time_array[i] + time_step
-    CR[i+1] = CR[i] + time_step*sigma*(HTV[i] - CR[i])
-    HTV[i+1] = HTV[i] + time_step*(CR[i]*(rho - VTV[i]) - HTV[i])
-    VTV[i+1] = VTV[i] + time_step*(CR[i]*HTV[i] - beta*VTV[i])
-
-# Plot the (approximate) solution
-fig = plt.figure()
-ax = fig.gca(projection='3d')
-ax.set_xlabel("Convection rate $x$")
-ax.set_ylabel("Horizontal temperature variation $y$")
-ax.set_zlabel("Vertical temperature variation $z$")
-ax.plot(CR, HTV, VTV)
-plt.show()
+plt.rcParams.update({"font.size": 9})      # text size
+fig = plt.figure(figsize=(5.6, 4.6))
+ax = fig.add_subplot(projection="3d")      # axes in three dimensions
+ax.plot(x, y, z, lw=0.6)                   # the curve through the points
+ax.set(xlabel="$x$", ylabel="$y$", zlabel="$z$",
+       xticks=range(-20, 21, 10))          # ticks at -20, -10, ..., 20
+# a transparent background lets the picture blend into the page
+fig.savefig("lorenz.png", dpi=300, bbox_inches="tight", transparent=True)
+plt.show()                                 # open a window with the figure
